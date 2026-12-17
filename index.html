@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MyMoney Planner - Kelola Keuanganmu, Rencanakan Masa Depanmu</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Chart.js via CDN (Fallback native canvas is also included in charts.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+</head>
+<body>
+
+<div class="app-wrapper">
+  <!-- SIDEBAR NAVIGATION -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand-section">
+      <div class="brand-logo">
+        <div class="brand-icon">💰</div>
+        <div class="brand-text">
+          <h1>MyMoney Planner</h1>
+          <p>Personal Finance</p>
+        </div>
+      </div>
+    </div>
+
+    <nav class="nav-menu">
+      <a class="nav-item active" data-tab="dashboard">
+        <span class="nav-icon">🏠</span>
+        <span>Dashboard</span>
+      </a>
+      <a class="nav-item" data-tab="income">
+        <span class="nav-icon">📈</span>
+        <span>Pemasukan</span>
+      </a>
+      <a class="nav-item" data-tab="expense">
+        <span class="nav-icon">📉</span>
+        <span>Pengeluaran</span>
+      </a>
+      <a class="nav-item" data-tab="history">
+        <span class="nav-icon">📋</span>
+        <span>Riwayat Transaksi</span>
+      </a>
+      <a class="nav-item" data-tab="calendar">
+        <span class="nav-icon">📅</span>
+        <span>Kalender</span>
+      </a>
+      <a class="nav-item" data-tab="reminders">
+        <span class="nav-icon">🔔</span>
+        <span>Pengingat</span>
+        <span class="nav-badge" id="reminderBadge" style="display: none;">0</span>
+      </a>
+      <a class="nav-item" data-tab="budgets">
+        <span class="nav-icon">💰</span>
+        <span>Budget & Batas</span>
+      </a>
+      <a class="nav-item" data-tab="savings">
+        <span class="nav-icon">🎯</span>
+        <span>Target Tabungan</span>
+      </a>
+      <a class="nav-item" data-tab="reports">
+        <span class="nav-icon">📊</span>
+        <span>Laporan Bulanan</span>
+      </a>
+      <a class="nav-item" data-tab="settings">
+        <span class="nav-icon">⚙️</span>
+        <span>Pengaturan</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color);">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="width: 28px; height: 28px; background: var(--primary-light); color: var(--primary); border-radius: var(--radius-full); display: flex; align-items: center; justify-content: center; font-size: 13px;">👤</div>
+          <div>
+            <div style="font-size: 12px; font-weight: 700; color: var(--text-main);" id="sidebarUsername">Admin</div>
+            <div style="font-size: 10px; color: var(--color-green); font-weight: 600;">● Online</div>
+          </div>
+        </div>
+        <button class="btn btn-sm btn-secondary" onclick="App.handleLogout()" title="Keluar dari akun">
+          🚪 Keluar
+        </button>
+      </div>
+
+      <div class="tagline-box">
+        <strong>MyMoney Planner</strong>
+        Kelola Keuanganmu, Rencanakan Masa Depanmu
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+    <!-- TOP HEADER -->
+    <header class="top-header">
+      <div class="header-left">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Buka Menu">☰</button>
+        <div class="page-title">
+          <h2 id="currentTabTitle">Dashboard Utama</h2>
+          <p id="todayDateLabel">Memuat tanggal...</p>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <!-- Global Month Selector -->
+        <div class="month-picker-wrapper" title="Pilih Bulan untuk Menampilkan Data">
+          <label for="globalMonthPicker">Bulan:</label>
+          <input type="month" id="globalMonthPicker">
+        </div>
+
+        <!-- Quick Action Buttons -->
+        <div class="header-actions">
+          <button class="btn btn-success" id="btnQuickIncome">
+            <span>+</span> <span class="btn-label">Pemasukan</span>
+          </button>
+          <button class="btn btn-danger" id="btnQuickExpense">
+            <span>+</span> <span class="btn-label">Pengeluaran</span>
+          </button>
+          <button class="btn btn-primary" id="btnQuickPlanned">
+            <span>+</span> <span class="btn-label">Rencana Kegiatan</span>
+          </button>
+          <button class="btn-icon" id="btnToggleNotification" title="Aktifkan Notifikasi Pengingat di Browser">
+            🔔
+          </button>
+          <button class="btn btn-secondary" onclick="App.handleLogout()" title="Keluar dari akun MyMoney Planner">
+            <span>🚪</span> <span class="btn-label">Keluar</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENT BODY -->
+    <div class="content-body">
+      <!-- DYNAMIC ALERT BANNERS (Batas Pengeluaran, Saldo Minimum, Pengingat) -->
+      <div class="alert-stack" id="alertStack">
+        <!-- Alerts will be dynamically rendered here -->
+      </div>
+
+      <!-- ==========================================
+           TAB 1: DASHBOARD
+           ========================================== -->
+      <section class="tab-panel active" id="tab-dashboard">
+        <!-- 5 METRIC CARDS -->
+        <div class="stats-grid">
+          <!-- 1. Saldo Saat Ini -->
+          <div class="stat-card card-balance">
+            <div class="stat-card-header">
+              <span class="stat-title">Saldo Saat Ini</span>
+              <div class="stat-icon">💰</div>
+            </div>
+            <div class="stat-value" id="cardCurrentBalance">Rp0</div>
+            <div class="stat-footer">
+              <span>Total dana riil yang Anda miliki</span>
+            </div>
+          </div>
+
+          <!-- 2. Pemasukan Bulan Ini -->
+          <div class="stat-card card-income">
+            <div class="stat-card-header">
+              <span class="stat-title">Pemasukan Bulan Ini</span>
+              <div class="stat-icon">📈</div>
+            </div>
+            <div class="stat-value" id="cardMonthIncome">Rp0</div>
+            <div class="stat-footer">
+              <span id="cardIncomeSubtitle">Bulan ini</span>
+            </div>
+          </div>
+
+          <!-- 3. Pengeluaran Bulan Ini -->
+          <div class="stat-card card-expense">
+            <div class="stat-card-header">
+              <span class="stat-title">Pengeluaran Bulan Ini</span>
+              <div class="stat-icon">📉</div>
+            </div>
+            <div class="stat-value" id="cardMonthExpense">Rp0</div>
+            <div class="stat-footer">
+              <span id="cardExpenseSubtitle">Bulan ini</span>
+            </div>
+          </div>
+
+          <!-- 4. Sisa Batas Pengeluaran -->
+          <div class="stat-card card-budget">
+            <div class="stat-card-header">
+              <span class="stat-title">Sisa Batas Pengeluaran</span>
+              <div class="stat-icon">💵</div>
+            </div>
+            <div class="stat-value" id="cardRemainingBudget">Rp0</div>
+            <div class="progress-container">
+              <div class="progress-bar bar-green" id="dashboardBudgetProgressBar" style="width: 0%;"></div>
+            </div>
+            <div class="stat-footer" id="cardBudgetDetail">
+              <span>0% dari batas Rp0</span>
+            </div>
+          </div>
+
+          <!-- 5. Perkiraan Uang Aman Digunakan -->
+          <div class="stat-card card-safe">
+            <div class="stat-card-header">
+              <span class="stat-title">Uang Aman Digunakan</span>
+              <div class="stat-icon">🟢</div>
+            </div>
+            <div class="stat-value" id="cardSafeToSpend">Rp0</div>
+            <div class="stat-footer">
+              <span id="cardPlannedUpcomingHint">Setelah rencana: Rp0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- DASHBOARD CHARTS ROW -->
+        <div class="dashboard-row">
+          <!-- Arus Kas 6 Bulan -->
+          <div class="content-card">
+            <div class="card-header-row">
+              <h3><span>📊</span> Grafik Pemasukan & Pengeluaran</h3>
+              <span class="badge badge-category">Tren 6 Bulan</span>
+            </div>
+            <div class="chart-container">
+              <canvas id="cashflowTrendChart" class="finance-chart"></canvas>
+            </div>
+          </div>
+
+          <!-- Pengeluaran Berdasarkan Kategori -->
+          <div class="content-card">
+            <div class="card-header-row">
+              <h3><span>🍩</span> Pengeluaran per Kategori</h3>
+              <span class="badge badge-category" id="catChartMonthBadge">Bulan Ini</span>
+            </div>
+            <div class="chart-container">
+              <canvas id="categoryDonutChart" class="finance-chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- RECENT TRANSACTIONS & UPCOMING EVENTS ROW -->
+        <div class="dashboard-row">
+          <!-- Transaksi Terbaru -->
+          <div class="content-card">
+            <div class="card-header-row">
+              <h3><span>⏱️</span> Transaksi Terbaru</h3>
+              <button class="btn btn-sm btn-secondary" onclick="App.switchTab('history')">Lihat Semua</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Nama</th>
+                    <th>Kategori</th>
+                    <th>Jumlah</th>
+                    <th>Jenis</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboardRecentTxBody">
+                  <tr><td colspan="5" style="text-align:center; color: var(--text-muted);">Memuat transaksi...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Kegiatan & Pengeluaran Mendatang -->
+          <div class="content-card">
+            <div class="card-header-row">
+              <h3><span>📅</span> Kegiatan & Rencana Terdekat</h3>
+              <button class="btn btn-sm btn-secondary" onclick="App.switchTab('reminders')">Semua Rencana</button>
+            </div>
+            <div class="item-list" id="dashboardUpcomingEventsList">
+              <p style="text-align: center; color: var(--text-muted); padding: 20px 0;">Memuat kegiatan mendatang...</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB 2: PEMASUKAN (INCOME)
+           ========================================== -->
+      <section class="tab-panel" id="tab-income">
+        <div class="content-card">
+          <div class="card-header-row">
+            <div>
+              <h3><span>📈</span> Catatan Pemasukan</h3>
+              <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
+                Total Pemasukan Bulan Ini: <strong id="incomeTabTotal" style="color: #059669;">Rp0</strong>
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-success" onclick="App.openAddTransactionModal('income')">
+                + Tambah Pemasukan
+              </button>
+            </div>
+          </div>
+
+          <!-- Filters -->
+          <div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+            <input type="text" id="searchIncomeInput" class="form-control" style="max-width: 260px;" placeholder="Cari nama atau catatan...">
+            <select id="filterIncomeCat" class="form-control" style="max-width: 200px;">
+              <option value="">Semua Kategori</option>
+            </select>
+          </div>
+
+          <!-- Table -->
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Nama Pemasukan</th>
+                  <th>Kategori</th>
+                  <th>Jumlah</th>
+                  <th>Catatan</th>
+                  <th style="text-align: right;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="incomeTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB 3: PENGELUARAN (EXPENSE)
+           ========================================== -->
+      <section class="tab-panel" id="tab-expense">
+        <div class="content-card">
+          <div class="card-header-row">
+            <div>
+              <h3><span>📉</span> Catatan Pengeluaran</h3>
+              <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
+                Total Pengeluaran Bulan Ini: <strong id="expenseTabTotal" style="color: #dc2626;">Rp0</strong>
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-danger" onclick="App.openAddTransactionModal('expense')">
+                + Catat Pengeluaran
+              </button>
+            </div>
+          </div>
+
+          <!-- Filters -->
+          <div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+            <input type="text" id="searchExpenseInput" class="form-control" style="max-width: 260px;" placeholder="Cari pengeluaran...">
+            <select id="filterExpenseCat" class="form-control" style="max-width: 200px;">
+              <option value="">Semua Kategori</option>
+            </select>
+          </div>
+
+          <!-- Table -->
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Nama Pengeluaran</th>
+                  <th>Kategori</th>
+                  <th>Jumlah</th>
+                  <th>Bukti</th>
+                  <th>Catatan</th>
+                  <th style="text-align: right;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="expenseTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB: RIWAYAT TRANSAKSI (ALL TRANSACTIONS)
+           ========================================== -->
+      <section class="tab-panel" id="tab-history">
+        <div class="content-card">
+          <div class="card-header-row">
+            <div>
+              <h3><span>📋</span> Riwayat Seluruh Transaksi</h3>
+              <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
+                Daftar lengkap seluruh pemasukan dan pengeluaran keuangan Anda.
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-secondary" onclick="App.exportTransactionsCSV()">
+                📥 Unduh CSV (Excel)
+              </button>
+              <button class="btn btn-primary" onclick="App.openAddTransactionModal('expense')">
+                + Catat Transaksi
+              </button>
+            </div>
+          </div>
+
+          <!-- Type filter buttons & Search -->
+          <div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+            <div style="display: flex; gap: 8px;" id="historyTypeFilterGroup">
+              <button class="btn btn-sm btn-primary" data-type="" onclick="App.setHistoryTypeFilter('')">Semua Transaksi</button>
+              <button class="btn btn-sm btn-secondary" data-type="income" onclick="App.setHistoryTypeFilter('income')">📈 Hanya Pemasukan</button>
+              <button class="btn btn-sm btn-secondary" data-type="expense" onclick="App.setHistoryTypeFilter('expense')">📉 Hanya Pengeluaran</button>
+            </div>
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <input type="text" id="searchHistoryInput" class="form-control" style="width: 220px;" placeholder="Cari nama atau catatan...">
+              <select id="filterHistoryCat" class="form-control" style="width: 170px;">
+                <option value="">Semua Kategori</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Table matching Section 14: Tanggal | Nama | Kategori | Jumlah | Jenis -->
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Nama</th>
+                  <th>Kategori</th>
+                  <th>Jumlah</th>
+                  <th>Jenis</th>
+                  <th>Bukti</th>
+                  <th style="text-align: right;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB 4: KALENDER KEUANGAN (CALENDAR)
+           ========================================== -->
+      <section class="tab-panel" id="tab-calendar">
+        <div class="content-card">
+          <div class="calendar-header">
+            <div class="calendar-title" id="calendarMonthTitle">November 2026</div>
+            <div class="calendar-nav">
+              <button class="btn btn-sm btn-secondary" id="calendarPrevBtn">◀ Bulan Lalu</button>
+              <button class="btn btn-sm btn-secondary" id="calendarTodayBtn">Bulan Ini</button>
+              <button class="btn btn-sm btn-secondary" id="calendarNextBtn">Bulan Depan ▶</button>
+            </div>
+          </div>
+
+          <!-- Day names header -->
+          <div class="calendar-grid">
+            <div class="calendar-day-header">Sen</div>
+            <div class="calendar-day-header">Sel</div>
+            <div class="calendar-day-header">Rab</div>
+            <div class="calendar-day-header">Kam</div>
+            <div class="calendar-day-header">Jum</div>
+            <div class="calendar-day-header">Sab</div>
+            <div class="calendar-day-header">Min</div>
+          </div>
+
+          <!-- Dynamic Calendar Day Cells -->
+          <div class="calendar-grid" id="calendarGridBody" style="margin-top: 6px;">
+            <!-- Rendered by JavaScript -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB 5: PENGINGAT & RENCANA KEGIATAN
+           ========================================== -->
+      <section class="tab-panel" id="tab-reminders">
+        <div class="content-card">
+          <div class="card-header-row">
+            <div>
+              <h3><span>🔔</span> Rencana Kegiatan & Pengingat Mendatang</h3>
+              <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
+                Rencana pengeluaran <strong>tidak langsung memotong saldo</strong>. Saldo hanya berkurang saat Anda mencatatnya sebagai pengeluaran riil.
+              </p>
+            </div>
+            <button class="btn btn-primary" onclick="App.openAddPlannedModal()">
+              + Rencana Kegiatan Baru
+            </button>
+          </div>
+
+          <!-- Active Reminders Section -->
+          <div style="margin-bottom: 24px;">
+            <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+              <span>🚨</span> Pengingat Terdekat & Mendesak
+            </h4>
+            <div class="item-list" id="activeRemindersContainer">
+              <p style="color: var(--text-muted); font-size: 13px;">Tidak ada pengingat aktif saat ini.</p>
+            </div>
+          </div>
+
+          <!-- All Planned Events Table / List -->
+          <div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+              <h4 style="font-size: 14px; font-weight: 700;">📋 Seluruh Daftar Rencana Kegiatan</h4>
+              <div style="display: flex; gap: 8px;">
+                <select id="filterPlannedStatus" class="form-control" style="width: auto; padding: 4px 10px; font-size: 12px;">
+                  <option value="pending">Belum Terealisasi</option>
+                  <option value="completed">Sudah Selesai</option>
+                  <option value="all">Semua Status</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="item-list" id="allPlannedEventsList">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB 6: BUDGET & BATAS PENGELUARAN
+           ========================================== -->
+      <section class="tab-panel" id="tab-budgets">
+        <!-- Monthly Budget Card -->
+        <div class="content-card">
+          <div class="card-header-row">
+            <div>
+              <h3><span>💵</span> Batas Pengeluaran Bulanan</h3>
+              <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;" id="budgetMonthLabel">
+                Bulan Ini
+              </p>
+            </div>
+            <button class="btn btn-secondary" onclick="App.openSetMonthlyBudgetModal()">
+              ✏️ Atur Batas Bulan Ini
+            </button>
+          </div>
+
+          <div style="background-color: var(--bg-main); padding: 18px; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;">
+              <span style="font-size: 13px; font-weight: 600; color: var(--text-muted);">Penggunaan Batas:</span>
+              <span style="font-size: 16px; font-weight: 700;" id="budgetUsageFraction">Rp0 / Rp0</span>
+            </div>
+
+            <div class="progress-container" style="height: 14px;">
+              <div class="progress-bar bar-green" id="budgetTabProgressBar" style="width: 0%;"></div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 13px;">
+              <span id="budgetTabStatusPill" class="badge badge-success">Aman (0%)</span>
+              <span style="color: var(--text-muted);">Sisa Batas: <strong id="budgetTabRemaining" style="color: var(--text-main);">Rp0</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Budgets Card -->
+        <div class="content-card">
+          <div class="card-header-row">
+            <div>
+              <h3><span>🎯</span> Batas Budget per Kategori</h3>
+              <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
+                Tentukan batas maksimal untuk kategori spesifik (contoh: Makanan, Transportasi, Kos).
+              </p>
+            </div>
+            <button class="btn btn-primary" onclick="App.openAddCategoryBudgetModal()">
+              + Atur Budget Kategori
+            </button>
+          </div>
+
+          <div class="item-list" id="categoryBudgetsList">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB 7: TARGET TABUNGAN (SAVINGS)
+           ========================================== -->
+      <section class="tab-panel" id="tab-savings">
+        <div class="content-card">
+          <div class="card-header-row">
+            <div>
+              <h3><span>🎯</span> Target Tabungan & Impian</h3>
+              <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
+                Pantau progres tabungan untuk membeli barang impian atau dana darurat.
+              </p>
+            </div>
+            <button class="btn btn-primary" onclick="App.openAddSavingsModal()">
+              + Buat Target Tabungan Baru
+            </button>
+          </div>
+
+          <div class="savings-grid" id="savingsGoalsGrid">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB 8: LAPORAN BULANAN (REPORTS)
+           ========================================== -->
+      <section class="tab-panel" id="tab-reports">
+        <div class="content-card">
+          <div class="card-header-row">
+            <div>
+              <h3><span>📊</span> Laporan Keuangan Bulanan</h3>
+              <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;" id="reportMonthHeader">
+                Periode Bulan
+              </p>
+            </div>
+            <button class="btn btn-secondary" onclick="window.print()">
+              🖨️ Cetak / Simpan PDF
+            </button>
+          </div>
+
+          <!-- Report Comparison Notice -->
+          <div class="alert-banner alert-info" id="reportComparisonBanner" style="margin-bottom: 20px;">
+            <div class="alert-banner-content">
+              <span class="alert-banner-icon">💡</span>
+              <div class="alert-banner-text">
+                <strong id="reportComparisonMain">Perbandingan dengan bulan sebelumnya</strong>
+                <span class="alert-banner-details" id="reportComparisonSub">Menganalisis pengeluaran...</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Report Stat Highlights -->
+          <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 24px;">
+            <div class="stat-card">
+              <div class="stat-title">Total Pemasukan</div>
+              <div class="stat-value" id="reportTotalIncome" style="color: #059669;">Rp0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-title">Total Pengeluaran</div>
+              <div class="stat-value" id="reportTotalExpense" style="color: #dc2626;">Rp0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-title">Sisa Uang (Net Cashflow)</div>
+              <div class="stat-value" id="reportNetSavings" style="color: var(--primary);">Rp0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-title">Pengeluaran Terbesar</div>
+              <div class="stat-value" id="reportTopExpenseAmount" style="font-size: 18px;">Rp0</div>
+              <div class="stat-footer" id="reportTopExpenseTitle">-</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-title">Kategori Terboros</div>
+              <div class="stat-value" id="reportTopCatName" style="font-size: 18px;">-</div>
+              <div class="stat-footer" id="reportTopCatAmount">Rp0</div>
+            </div>
+          </div>
+
+          <!-- Daily Spending Chart -->
+          <div style="margin-bottom: 24px;">
+            <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 12px;">Grafik Pengeluaran & Pemasukan Harian</h4>
+            <div class="chart-container" style="min-height: 220px;">
+              <canvas id="dailySpendingChart" class="finance-chart"></canvas>
+            </div>
+          </div>
+
+          <!-- Category Breakdown Table -->
+          <div>
+            <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 12px;">Rincian Pengeluaran Berdasarkan Kategori</h4>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Kategori</th>
+                    <th>Jumlah Transaksi</th>
+                    <th>Total Pengeluaran</th>
+                    <th>Persentase</th>
+                  </tr>
+                </thead>
+                <tbody id="reportCategoryTableBody">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB 9: PENGATURAN (SETTINGS)
+           ========================================== -->
+      <section class="tab-panel" id="tab-settings">
+        <div class="content-card">
+          <div class="card-header-row">
+            <h3><span>⚙️</span> Pengaturan Keuangan Pribadi</h3>
+          </div>
+
+          <form id="settingsForm" onsubmit="App.handleSaveSettings(event)" style="max-width: 600px;">
+            <div class="form-group">
+              <label for="settingInitialBalance">Saldo Awal / Penyesuaian Saldo (Rp)</label>
+              <input type="number" id="settingInitialBalance" class="form-control" placeholder="0">
+              <div class="form-hint">Saldo awal sebelum pencatatan transaksi pertama di aplikasi.</div>
+            </div>
+
+            <div class="form-group">
+              <label for="settingMinBalance">Batas Saldo Minimum (Rp)</label>
+              <input type="number" id="settingMinBalance" class="form-control" placeholder="1000000">
+              <div class="form-hint">Website akan memberikan peringatan jika saldo Anda berada di bawah jumlah ini.</div>
+            </div>
+
+            <div class="form-group">
+              <label for="settingDefaultBudget">Batas Pengeluaran Bulanan Standar (Rp)</label>
+              <input type="number" id="settingDefaultBudget" class="form-control" placeholder="2000000">
+              <div class="form-hint">Batas pengeluaran default untuk setiap bulan baru.</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="margin-top: 10px;">
+              💾 Simpan Pengaturan
+            </button>
+          </form>
+        </div>
+
+        <!-- Security & Credentials Management -->
+        <div class="content-card">
+          <div class="card-header-row">
+            <div>
+              <h3><span>🔐</span> Keamanan & Akun Administrator</h3>
+              <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
+                Ubah username dan password akun pribadi Anda secara aman.
+              </p>
+            </div>
+          </div>
+
+          <form id="credentialsForm" onsubmit="App.handleChangeCredentials(event)" style="max-width: 600px;">
+            <div class="form-group">
+              <label for="credUsername">Username / ID Pengguna</label>
+              <input type="text" id="credUsername" class="form-control" placeholder="admin" required>
+            </div>
+
+            <div class="form-group">
+              <label for="credCurrentPassword">Password Saat Ini (Untuk Konfirmasi)</label>
+              <input type="password" id="credCurrentPassword" class="form-control" placeholder="Masukkan password saat ini..." required>
+              <div class="form-hint">Dibutuhkan untuk memverifikasi bahwa perubahan dilakukan oleh pemilik akun.</div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="credNewPassword">Password Baru (Opsional)</label>
+                <input type="password" id="credNewPassword" class="form-control" placeholder="Minimal 6 karakter...">
+                <div class="form-hint">Kosongkan jika hanya ingin mengubah username.</div>
+              </div>
+              <div class="form-group">
+                <label for="credConfirmPassword">Konfirmasi Password Baru</label>
+                <input type="password" id="credConfirmPassword" class="form-control" placeholder="Ulangi password baru...">
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="margin-top: 6px;">
+              🔒 Perbarui Kredensial Akun
+            </button>
+          </form>
+        </div>
+
+        <!-- Manage Categories -->
+        <div class="content-card">
+          <div class="card-header-row">
+            <h3><span>🏷️</span> Kelola Kategori Transaksi</h3>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;" class="categories-layout">
+            <div>
+              <h4 style="font-size: 13.5px; font-weight: 700; margin-bottom: 10px; color: #059669;">Kategori Pemasukan</h4>
+              <div class="item-list" id="settingsIncomeCatsList"></div>
+            </div>
+            <div>
+              <h4 style="font-size: 13.5px; font-weight: 700; margin-bottom: 10px; color: #dc2626;">Kategori Pengeluaran</h4>
+              <div class="item-list" id="settingsExpenseCatsList"></div>
+            </div>
+          </div>
+
+          <form id="addCategoryForm" onsubmit="App.handleAddCategory(event)" style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+            <input type="text" id="newCatIcon" class="form-control" style="width: 70px;" placeholder="Ikon" value="🏷️">
+            <input type="text" id="newCatName" class="form-control" style="flex: 1; min-width: 150px;" placeholder="Nama kategori baru..." required>
+            <select id="newCatType" class="form-control" style="width: 140px;">
+              <option value="expense">Pengeluaran</option>
+              <option value="income">Pemasukan</option>
+            </select>
+            <button type="submit" class="btn btn-secondary">+ Tambah</button>
+          </form>
+        </div>
+
+        <!-- Backup & Restore -->
+        <div class="content-card">
+          <div class="card-header-row">
+            <h3><span>💾</span> Cadangan & Pemulihan Data (Backup & Restore)</h3>
+          </div>
+          <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+            Simpan data keuangan Anda dalam format file JSON atau pulihkan data dari file cadangan sebelumnya.
+          </p>
+
+          <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <button class="btn btn-secondary" onclick="App.handleExportBackup()">
+              📥 Unduh Cadangan Data (JSON)
+            </button>
+            <label class="btn btn-secondary" style="cursor: pointer;">
+              📤 Pulihkan Data dari File
+              <input type="file" id="importBackupFile" accept=".json" style="display: none;" onchange="App.handleImportBackup(event)">
+            </label>
+            <button class="btn btn-danger" onclick="App.handleResetDatabase()" style="margin-left: auto;">
+              ⚠️ Atur Ulang Data ke Awal
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- =========================================================
+     MODALS
+     ========================================================= -->
+
+<!-- 1. MODAL: TAMBAH / EDIT TRANSAKSI -->
+<div class="modal-backdrop" id="modalTransaction">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modalTxTitle">Catat Transaksi</h3>
+      <button class="modal-close-btn" onclick="App.closeModal('modalTransaction')">&times;</button>
+    </div>
+    <form id="formTransaction" onsubmit="App.handleSaveTransaction(event)">
+      <div class="modal-body">
+        <input type="hidden" id="txId">
+
+        <div class="form-group">
+          <label>Jenis Transaksi</label>
+          <div style="display: flex; gap: 12px;">
+            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+              <input type="radio" name="txType" id="txTypeIncome" value="income">
+              <span>📈 Pemasukan</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+              <input type="radio" name="txType" id="txTypeExpense" value="expense" checked>
+              <span>📉 Pengeluaran</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="txTitle">Nama / Deskripsi Transaksi</label>
+          <input type="text" id="txTitle" class="form-control" placeholder="Contoh: Kiriman uang, Makan siang, Servis motor" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="txAmount">Jumlah Uang (Rp)</label>
+            <input type="number" id="txAmount" class="form-control" placeholder="100000" min="1" required>
+          </div>
+          <div class="form-group">
+            <label for="txDate">Tanggal</label>
+            <input type="date" id="txDate" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="txCategory">Kategori</label>
+          <select id="txCategory" class="form-control" required>
+            <!-- Dynamically populated -->
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="txReceipt">Bukti Pengeluaran / Struk (Opsional)</label>
+          <input type="file" id="txReceipt" class="form-control" accept="image/*,application/pdf">
+          <div id="txReceiptPreview" style="margin-top: 6px; display: none;">
+            <img src="" id="txReceiptImg" style="max-height: 100px; border-radius: 6px; border: 1px solid var(--border-color);">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="txNotes">Catatan Tambahan (Opsional)</label>
+          <textarea id="txNotes" class="form-control" rows="2" placeholder="Catatan opsional..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="App.closeModal('modalTransaction')">Batal</button>
+        <button type="submit" class="btn btn-primary" id="btnSaveTx">Simpan Transaksi</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 2. MODAL: RENCANA KEGIATAN MENDATANG -->
+<div class="modal-backdrop" id="modalPlanned">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modalPlannedTitle">Rencana Kegiatan & Pengeluaran Mendatang</h3>
+      <button class="modal-close-btn" onclick="App.closeModal('modalPlanned')">&times;</button>
+    </div>
+    <form id="formPlanned" onsubmit="App.handleSavePlanned(event)">
+      <div class="modal-body">
+        <input type="hidden" id="plannedId">
+
+        <div class="form-group">
+          <label for="plannedTitle">Nama Kegiatan / Kebutuhan</label>
+          <input type="text" id="plannedTitle" class="form-control" placeholder="Contoh: Servis Motor, Bayar Kos, Beli Buku" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="plannedBudget">Estimasi Budget (Rp)</label>
+            <input type="number" id="plannedBudget" class="form-control" placeholder="300000" min="1" required>
+            <div class="form-hint">Tidak langsung memotong saldo riil.</div>
+          </div>
+          <div class="form-group">
+            <label for="plannedDate">Tanggal Pelaksanaan</label>
+            <input type="date" id="plannedDate" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="plannedCategory">Kategori</label>
+            <select id="plannedCategory" class="form-control" required>
+              <!-- Populated with expense categories -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="plannedPriority">Prioritas</label>
+            <select id="plannedPriority" class="form-control" required>
+              <option value="wajib">🔴 Wajib</option>
+              <option value="penting" selected>🟡 Penting</option>
+              <option value="opsional">🟢 Opsional</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="plannedReminderOffset">Waktu Pengingat</label>
+            <select id="plannedReminderOffset" class="form-control">
+              <option value="0">Pada hari kegiatan (Hari H)</option>
+              <option value="1" selected>1 hari sebelumnya (H-1)</option>
+              <option value="3">3 hari sebelumnya (H-3)</option>
+              <option value="7">7 hari sebelumnya (H-7)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="plannedRecurring">Kegiatan Berulang</label>
+            <div style="margin-top: 8px;">
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px;">
+                <input type="checkbox" id="plannedRecurring">
+                <span>🔄 Berulang setiap bulan</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="plannedNotes">Catatan</label>
+          <textarea id="plannedNotes" class="form-control" rows="2" placeholder="Detail kegiatan atau catatan khusus..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="App.closeModal('modalPlanned')">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Rencana</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 3. MODAL: REALISASIKAN KEGIATAN KE PENGELUARAN RIIL -->
+<div class="modal-backdrop" id="modalConvert">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Realisasikan & Catat Pengeluaran Riil</h3>
+      <button class="modal-close-btn" onclick="App.closeModal('modalConvert')">&times;</button>
+    </div>
+    <form id="formConvert" onsubmit="App.handleConvertPlanned(event)">
+      <div class="modal-body">
+        <input type="hidden" id="convertEventId">
+        <p style="font-size: 13.5px; margin-bottom: 14px; color: var(--text-muted);">
+          Kegiatan: <strong id="convertEventTitle" style="color: var(--text-main);">-</strong>
+        </p>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="convertAmount">Jumlah Riil Dikeluarkan (Rp)</label>
+            <input type="number" id="convertAmount" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="convertDate">Tanggal Pengeluaran</label>
+            <input type="date" id="convertDate" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="convertReceipt">Upload Bukti Struk / Transfer (Opsional)</label>
+          <input type="file" id="convertReceipt" class="form-control" accept="image/*,application/pdf">
+        </div>
+
+        <div class="form-group">
+          <label for="convertNotes">Catatan Tambahan</label>
+          <textarea id="convertNotes" class="form-control" rows="2" placeholder="Catatan pengeluaran riil..."></textarea>
+        </div>
+
+        <div id="convertRecurringNotice" style="display: none; padding: 10px; background-color: var(--primary-light); border-radius: var(--radius-sm); font-size: 12px; color: var(--primary-dark);">
+          ℹ️ Kegiatan ini berulang setiap bulan. Setelah dicatat, jadwal kegiatan bulan berikutnya akan dibuat secara otomatis.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="App.closeModal('modalConvert')">Batal</button>
+        <button type="submit" class="btn btn-danger">✓ Simpan sebagai Pengeluaran</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 4. MODAL: ATUR BATAS BULANAN -->
+<div class="modal-backdrop" id="modalMonthlyBudget">
+  <div class="modal-box" style="max-width: 420px;">
+    <div class="modal-header">
+      <h3>Atur Batas Pengeluaran Bulanan</h3>
+      <button class="modal-close-btn" onclick="App.closeModal('modalMonthlyBudget')">&times;</button>
+    </div>
+    <form id="formMonthlyBudget" onsubmit="App.handleSaveMonthlyBudget(event)">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="inputMonthlyBudgetMonth">Bulan</label>
+          <input type="month" id="inputMonthlyBudgetMonth" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="inputMonthlyBudgetAmount">Batas Pengeluaran Maksimal (Rp)</label>
+          <input type="number" id="inputMonthlyBudgetAmount" class="form-control" placeholder="2000000" min="0" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="App.closeModal('modalMonthlyBudget')">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Batas</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 5. MODAL: ATUR BUDGET KATEGORI -->
+<div class="modal-backdrop" id="modalCategoryBudget">
+  <div class="modal-box" style="max-width: 440px;">
+    <div class="modal-header">
+      <h3>Atur Budget Kategori</h3>
+      <button class="modal-close-btn" onclick="App.closeModal('modalCategoryBudget')">&times;</button>
+    </div>
+    <form id="formCategoryBudget" onsubmit="App.handleSaveCategoryBudget(event)">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="selectBudgetCategory">Kategori Pengeluaran</label>
+          <select id="selectBudgetCategory" class="form-control" required>
+            <!-- Populated with categories -->
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="inputCategoryBudgetAmount">Batas Maksimal Bulanan (Rp)</label>
+          <input type="number" id="inputCategoryBudgetAmount" class="form-control" placeholder="1000000" min="1" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="App.closeModal('modalCategoryBudget')">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Budget Kategori</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 6. MODAL: TARGET TABUNGAN -->
+<div class="modal-backdrop" id="modalSavings">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modalSavingsTitle">Target Tabungan Baru</h3>
+      <button class="modal-close-btn" onclick="App.closeModal('modalSavings')">&times;</button>
+    </div>
+    <form id="formSavings" onsubmit="App.handleSaveSavings(event)">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="savingsTitle">Nama Target / Impian</label>
+          <input type="text" id="savingsTitle" class="form-control" placeholder="Contoh: Laptop Baru, Dana Darurat" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="savingsTargetAmount">Target Jumlah (Rp)</label>
+            <input type="number" id="savingsTargetAmount" class="form-control" placeholder="10000000" min="1" required>
+          </div>
+          <div class="form-group">
+            <label for="savingsCurrentAmount">Tabungan Saat Ini (Rp)</label>
+            <input type="number" id="savingsCurrentAmount" class="form-control" placeholder="0" min="0">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="savingsTargetDate">Target Tanggal Selesai (Opsional)</label>
+          <input type="date" id="savingsTargetDate" class="form-control">
+        </div>
+        <div class="form-group">
+          <label for="savingsNotes">Catatan</label>
+          <textarea id="savingsNotes" class="form-control" rows="2" placeholder="Catatan target tabungan..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="App.closeModal('modalSavings')">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Target</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 7. MODAL: SETOR / TARIK DANA TABUNGAN -->
+<div class="modal-backdrop" id="modalSavingsAdjust">
+  <div class="modal-box" style="max-width: 400px;">
+    <div class="modal-header">
+      <h3 id="modalSavingsAdjustTitle">Simpan ke Tabungan</h3>
+      <button class="modal-close-btn" onclick="App.closeModal('modalSavingsAdjust')">&times;</button>
+    </div>
+    <form id="formSavingsAdjust" onsubmit="App.handleSavingsAdjust(event)">
+      <div class="modal-body">
+        <input type="hidden" id="adjustGoalId">
+        <input type="hidden" id="adjustAction" value="add">
+        <div class="form-group">
+          <label id="adjustAmountLabel">Nominal yang Disimpan (Rp)</label>
+          <input type="number" id="adjustAmount" class="form-control" placeholder="500000" min="1" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="App.closeModal('modalSavingsAdjust')">Batal</button>
+        <button type="submit" class="btn btn-primary" id="btnSubmitAdjust">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 8. MODAL: DETAIL AKTIVITAS TANGGAL (KALENDER) -->
+<div class="modal-backdrop" id="modalCalendarDay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modalCalendarDayTitle">Aktivitas Tanggal</h3>
+      <button class="modal-close-btn" onclick="App.closeModal('modalCalendarDay')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="modalCalendarDayContent">
+        <!-- Rendered daily items -->
+      </div>
+    </div>
+    <div class="modal-footer" style="justify-content: space-between;">
+      <button class="btn btn-sm btn-primary" id="btnDayAddPlanned">+ Rencana Kegiatan</button>
+      <button class="btn btn-sm btn-secondary" onclick="App.closeModal('modalCalendarDay')">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- 9. MODAL: LIHAT STRUK / BUKTI PEMBAYARAN -->
+<div class="modal-backdrop" id="modalReceiptViewer">
+  <div class="modal-box" style="max-width: 600px; text-align: center;">
+    <div class="modal-header">
+      <h3>Bukti Pengeluaran / Struk</h3>
+      <button class="modal-close-btn" onclick="App.closeModal('modalReceiptViewer')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <img id="receiptViewerImg" src="" style="max-width: 100%; max-height: 70vh; border-radius: var(--radius-md); object-fit: contain;">
+      <div id="receiptViewerPdf" style="display: none; padding: 20px;">
+        <a id="receiptPdfLink" href="" target="_blank" class="btn btn-primary">📄 Buka File Dokumen PDF</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- MOBILE BOTTOM NAVIGATION -->
+<nav class="mobile-bottom-nav">
+  <a class="mobile-nav-item active" data-tab="dashboard">
+    <span class="mobile-nav-icon">🏠</span>
+    <span>Dashboard</span>
+  </a>
+  <a class="mobile-nav-item" data-tab="income">
+    <span class="mobile-nav-icon">📈</span>
+    <span>Pemasukan</span>
+  </a>
+  <a class="mobile-nav-item" data-tab="expense">
+    <span class="mobile-nav-icon">📉</span>
+    <span>Pengeluaran</span>
+  </a>
+  <a class="mobile-nav-item" data-tab="calendar">
+    <span class="mobile-nav-icon">📅</span>
+    <span>Kalender</span>
+  </a>
+  <a class="mobile-nav-item" data-tab="reminders">
+    <span class="mobile-nav-icon">🔔</span>
+    <span>Pengingat</span>
+  </a>
+</nav>
+
+<!-- APP SCRIPTS -->
+<script src="/static/js/charts.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
+

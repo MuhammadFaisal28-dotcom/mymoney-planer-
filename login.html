@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk - MyMoney Planner</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Dedicated Login Page Styles */
+    body.login-page-body {
+      background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-container {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+    }
+
+    .login-card {
+      background-color: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 36px 32px;
+      box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+      animation: fadeIn 0.3s ease-in-out;
+    }
+
+    .login-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .login-brand-icon {
+      width: 52px;
+      height: 52px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      box-shadow: 0 8px 16px rgba(37, 99, 235, 0.25);
+      margin-bottom: 12px;
+    }
+
+    .login-brand h1 {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.3px;
+    }
+
+    .login-brand p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-weight: 500;
+    }
+
+    .login-header {
+      text-align: center;
+      margin-bottom: 24px;
+      border-top: 1px solid var(--border-color);
+      padding-top: 20px;
+    }
+
+    .login-header h2 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.3px;
+    }
+
+    .login-header p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Password Input with Toggle Eye */
+    .password-input-group {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-input-group input {
+      padding-right: 44px;
+    }
+
+    .password-toggle-btn {
+      position: absolute;
+      right: 10px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      color: var(--text-muted);
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s;
+    }
+
+    .password-toggle-btn:hover {
+      color: var(--primary);
+    }
+
+    .btn-login {
+      width: 100%;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: var(--radius-md);
+      background-color: var(--primary);
+      color: #ffffff;
+      border: none;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-login:hover {
+      background-color: var(--primary-hover);
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .btn-login:active {
+      transform: translateY(0);
+    }
+
+    .btn-login:disabled {
+      background-color: #94a3b8;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .login-alert {
+      display: none;
+      background-color: var(--color-red-bg);
+      border: 1px solid var(--color-red-border);
+      color: #991b1b;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      margin-bottom: 20px;
+      align-items: center;
+      gap: 10px;
+      animation: fadeIn 0.2s ease-in-out;
+    }
+
+    .login-footer-info {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .login-footer-info strong {
+      color: var(--text-main);
+    }
+
+    .default-hint {
+      margin-top: 14px;
+      padding: 10px 12px;
+      background-color: #f1f5f9;
+      border-radius: var(--radius-sm);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .default-hint code {
+      background: #e2e8f0;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+  </style>
+</head>
+<body class="login-page-body">
+
+<div class="login-container">
+  <div class="login-card">
+    <!-- Brand -->
+    <div class="login-brand">
+      <div class="login-brand-icon">💰</div>
+      <h1>MyMoney Planner</h1>
+      <p>Kelola Keuanganmu, Rencanakan Masa Depanmu</p>
+    </div>
+
+    <!-- Title & Description -->
+    <div class="login-header">
+      <h2>Selamat Datang Kembali</h2>
+      <p>Masuk untuk mengelola keuangan pribadimu</p>
+    </div>
+
+    <!-- Error Alert Banner -->
+    <div class="login-alert" id="loginAlert">
+      <span style="font-size: 16px;">⚠️</span>
+      <span id="loginAlertMsg">Username atau password salah</span>
+    </div>
+
+    <!-- Form -->
+    <form id="loginForm" onsubmit="handleLoginSubmit(event)">
+      <div class="form-group">
+        <label for="loginUsername">Username atau Email</label>
+        <input 
+          type="text" 
+          id="loginUsername" 
+          class="form-control" 
+          placeholder="Masukkan username atau email..." 
+          autocomplete="username" 
+          required 
+          autofocus
+        >
+      </div>
+
+      <div class="form-group" style="margin-bottom: 24px;">
+        <label for="loginPassword">Password</label>
+        <div class="password-input-group">
+          <input 
+            type="password" 
+            id="loginPassword" 
+            class="form-control" 
+            placeholder="Masukkan password Anda..." 
+            autocomplete="current-password" 
+            required
+          >
+          <button 
+            type="button" 
+            class="password-toggle-btn" 
+            id="togglePasswordBtn" 
+            title="Tampilkan / Sembunyikan Password" 
+            onclick="togglePasswordVisibility()"
+            aria-label="Tampilkan / Sembunyikan Password"
+          >
+            👁️
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-login" id="btnLoginSubmit">
+        <span>Masuk ke Dashboard</span>
+        <span>→</span>
+      </button>
+    </form>
+
+    <div class="login-footer-info">
+      <span>🔒 Sistem Keamanan Pribadi & Terenkripsi</span>
+      <div class="default-hint">
+        Akun default: Username: <code>admin</code> | Password: <code>admin123</code>
+        <br>
+        <span style="font-size: 10.5px; opacity: 0.85;">(Dapat diubah kapan saja di menu Pengaturan)</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function togglePasswordVisibility() {
+    const pwdInput = document.getElementById('loginPassword');
+    const toggleBtn = document.getElementById('togglePasswordBtn');
+    if (pwdInput.type === 'password') {
+      pwdInput.type = 'text';
+      toggleBtn.textContent = '🙈';
+    } else {
+      pwdInput.type = 'password';
+      toggleBtn.textContent = '👁️';
+    }
+  }
+
+  async function handleLoginSubmit(event) {
+    event.preventDefault();
+    const alertBox = document.getElementById('loginAlert');
+    const alertMsg = document.getElementById('loginAlertMsg');
+    const submitBtn = document.getElementById('btnLoginSubmit');
+    const username = document.getElementById('loginUsername').value.trim();
+    const password = document.getElementById('loginPassword').value;
+
+    alertBox.style.display = 'none';
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span>Memverifikasi...</span>';
+
+    try {
+      const response = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        submitBtn.innerHTML = '<span>✓ Berhasil! Mengalihkan...</span>';
+        submitBtn.style.backgroundColor = '#10b981';
+        setTimeout(() => {
+          window.location.href = data.redirect || '/';
+        }, 500);
+      } else {
+        alertMsg.textContent = data.message || 'Username atau password salah';
+        alertBox.style.display = 'flex';
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>Masuk ke Dashboard</span> <span>→</span>';
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginPassword').focus();
+      }
+    } catch (err) {
+      alertMsg.textContent = 'Gagal menghubungi server. Periksa koneksi aplikasi.';
+      alertBox.style.display = 'flex';
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<span>Masuk ke Dashboard</span> <span>→</span>';
+    }
+  }
+</script>
+
+</body>
+</html>
+
